@@ -34,6 +34,30 @@ public class ScimEventListenerProvider implements EventListenerProvider {
         patterns.put(ResourceType.REALM_ROLE_MAPPING, Pattern.compile("^(.+)/(.+)/role-mappings"));
     }
 
+    // keycloaks own scim api (26.8+) logs its admin events as scim/v2/..., map them to the admin api paths
+    private static final Pattern SCIM_MEMBERSHIP = Pattern.compile("^/?scim/v2/Groups/([\\w-]+)/([\\w-]+)$");
+    private static final Pattern SCIM_GROUP = Pattern.compile("^/?scim/v2/Groups/([\\w-]+)$");
+    private static final Pattern SCIM_USER = Pattern.compile("^/?scim/v2/Users/([\\w-]+)$");
+
+    static String normalizePath(String path) {
+        if (path == null) {
+            return "";
+        }
+        var m = SCIM_MEMBERSHIP.matcher(path);
+        if (m.matches()) {
+            return "users/" + m.group(2) + "/groups/" + m.group(1);
+        }
+        m = SCIM_GROUP.matcher(path);
+        if (m.matches()) {
+            return "groups/" + m.group(1);
+        }
+        m = SCIM_USER.matcher(path);
+        if (m.matches()) {
+            return "users/" + m.group(1);
+        }
+        return path;
+    }
+
     @Override
     public void close() {
     }
@@ -65,7 +89,7 @@ public class ScimEventListenerProvider implements EventListenerProvider {
         if (pattern == null) {
             return;
         }
-        var matcher = pattern.matcher(event.getResourcePath());
+        var matcher = pattern.matcher(normalizePath(event.getResourcePath()));
         if (!matcher.find()) {
             return;
         }
