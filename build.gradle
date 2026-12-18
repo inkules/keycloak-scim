@@ -40,3 +40,9 @@ dependencies {
     implementation 'de.captaingoldfish:scim-sdk-client:1.25.1'
     implementation 'org.apache.commons:commons-lang3:3.17.0'
 }
+
+tasks.named('shadowJar') {
+    dependencies {
+        exclude(dependency('org.bouncycastle:.*:.*'))
+    }
+}
